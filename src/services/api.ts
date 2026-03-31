@@ -1,16 +1,9 @@
-import { SPTRANS_BASE_URL, SPTRANS_TOKEN } from '@env';
+
 import axios from 'axios';
 
-if (!SPTRANS_BASE_URL) {
-    throw new Error('SPTRANS_BASE_URL is not defined. Add it to your .env file.');
-}
-
-if (!SPTRANS_TOKEN) {
-    throw new Error('SPTRANS_TOKEN is not defined. Add it to your .env file.');
-}
 
 export const api = axios.create({
-    baseURL: SPTRANS_BASE_URL,
+    baseURL: "http://api.olhovivo.sptrans.com.br/v2.1",
     withCredentials: true
 });
 
@@ -23,7 +16,7 @@ api.interceptors.request.use(response => response, async error => {
 })
 
 export async function autenticar(): Promise<boolean> {
-    const response = await api.post<boolean>(`/Login/Autenticar?token=${SPTRANS_TOKEN}`,
+    const response = await api.post<boolean>(`/Login/Autenticar?token=9ed36f3189402d04455ce98ac41097e4d92af2ac01b581bd31f234ac260b30c4`,
         {},
         { withCredentials: true }
     );

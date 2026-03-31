@@ -1,6 +1,10 @@
 // app/index.tsx
 import { BuscaLinhaSheet } from "@/src/components/BuscaLinhaSheet";
 import { PosicaoLinha } from "@/src/models/sptrans.type";
+import {
+  buscarRotasPorTermo,
+  buscarShapePorRota,
+} from "@/src/services/gtfs.database";
 import { buscarPosicaoLinha } from "@/src/services/sptrans.service";
 import * as Location from "expo-location";
 import { useEffect, useState } from "react";
@@ -21,7 +25,8 @@ export default function HomeScreen() {
   const [regiao, setRegiao] = useState(SE_SP);
   const [carregando, setCarregando] = useState(true);
   const [onibus, setOnibus] = useState<PosicaoLinha["vs"]>([]);
-  const [linhaSelecionada] = useState<number | null>(null);
+  const [linhaSelecionada, setLinhaSelecionada] = useState<number | null>(null);
+  const [corLinha, setCorLinha] = useState("#009B3A");
 
   const [polyline, setPolyline] = useState<any[]>([]);
 
@@ -94,18 +99,50 @@ export default function HomeScreen() {
 
         <Polyline
           coordinates={polyline}
-          strokeColor="#009B3A"
+          strokeColor={corLinha}
           strokeWidth={4}
         />
       </MapView>
       <BuscaLinhaSheet
         onLinhaSelecionada={async (codigo, letreiro) => {
-          debugger;
           try {
+            setLinhaSelecionada(codigo);
+            debugger;
+
+            // 1. Busca posição dos ônibus na API SPTrans
             const response = await buscarPosicaoLinha(codigo);
-            setOnibus(response.vs);
+            setOnibus(response.vs ?? []);
+
+            // 2. Busca o route_id no GTFS pelo letreiro
+            // O letreiro vem como "8000-10", buscamos no GTFS
+            const rotas = await buscarRotasPorTermo(letreiro);
+            if (rotas.length === 0) {
+              console.warn("Rota não encontrada no GTFS:", letreiro);
+              return;
+            }
+
+            // Pega a primeira rota encontrada (ida)
+            const rota = rotas[0];
+            setCorLinha(`#${rota.route_color}`);
+
+            // 3. Busca o shape e desenha a polyline
+            const shape = await buscarShapePorRota(rota.route_id, 0);
+            setPolyline(shape);
+
+            // 4. Centraliza o mapa no primeiro ponto do shape
+            if (shape.length > 0) {
+              setRegiao({
+                latitude: shape[0].latitude,
+                longitude: shape[0].longitude,
+                latitudeDelta: 0.05,
+                longitudeDelta: 0.05,
+              });
+            }
+
+            // 5. Usa a cor da linha do GTFS na polyline
+            // (vamos precisar de um estado pra cor)
           } catch (error) {
-            console.error("Erro ao buscar posições:", error);
+            console.error("Erro ao selecionar linha:", error);
           }
         }}
       />

@@ -23,6 +23,9 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.anonymous.chegajasp"
     },
+    "assets": [
+      "./assets/gtfs-final.db"
+    ],
     "web": {
       "output": "static",
       "favicon": "./assets/images/favicon.png"
