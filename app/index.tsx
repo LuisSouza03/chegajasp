@@ -1,7 +1,6 @@
 // app/index.tsx
 import { BuscaLinhaSheet } from "@/src/components/BuscaLinhaSheet";
 import { PosicaoLinha } from "@/src/models/sptrans.type";
-import { getShapePoints } from "@/src/services/shapes.service";
 import { buscarPosicaoLinha } from "@/src/services/sptrans.service";
 import * as Location from "expo-location";
 import { useEffect, useState } from "react";
@@ -105,20 +104,6 @@ export default function HomeScreen() {
           try {
             const response = await buscarPosicaoLinha(codigo);
             setOnibus(response.vs);
-
-            const shapeId = "33117";
-
-            // Buscar pontos da rota direto do SQLite (rápido!)
-            const pontos = await getShapePoints(shapeId);
-
-            // Mapear para formato do Polyline
-            const coordinates = pontos.map((p) => ({
-              latitude: p.latitude,
-              longitude: p.longitude,
-            }));
-
-            // 🔹 5. Salvar polyline
-            setPolyline(coordinates);
           } catch (error) {
             console.error("Erro ao buscar posições:", error);
           }
