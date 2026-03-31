@@ -2,19 +2,23 @@
 import BottomSheet, { BottomSheetView } from "@gorhom/bottom-sheet";
 import { useMemo, useRef, useState } from "react";
 import {
-    ActivityIndicator,
-    FlatList,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  FlatList,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { Linha } from "../models/sptrans.type";
 import { buscarLinhas } from "../services/sptrans.service";
 
 interface Props {
-  onLinhaSelecionada: (codigoLinha: number, letreiro: string) => void;
+  onLinhaSelecionada: (
+    codigoLinha: number,
+    letreiro: string,
+    sentido: number,
+  ) => void;
 }
 
 export function BuscaLinhaSheet({ onLinhaSelecionada }: Props) {
@@ -90,7 +94,7 @@ export function BuscaLinhaSheet({ onLinhaSelecionada }: Props) {
               <TouchableOpacity
                 style={styles.card}
                 onPress={() => {
-                  onLinhaSelecionada(item.cl, item.lt);
+                  onLinhaSelecionada(item.cl, item.lt, item.sl);
                   bottomSheetRef.current?.snapToIndex(0);
                 }}
                 activeOpacity={0.7}
@@ -102,14 +106,15 @@ export function BuscaLinhaSheet({ onLinhaSelecionada }: Props) {
                 </View>
                 <View style={styles.cardInfo}>
                   <Text style={styles.cardRota} numberOfLines={1}>
-                    {item.sl === 1 ? item.tp : item.ts}
+                    <Text style={styles.cardSeta}>De: </Text>
+                    {item.sl === 1 ? item.ts : item.tp}
                   </Text>
 
                   <View style={styles.cardSetaRow}>
-                    <Text style={styles.cardSeta}>→</Text>
+                    <Text style={styles.cardSeta}>Para:</Text>
 
                     <Text style={styles.cardRota} numberOfLines={1}>
-                      {item.sl === 1 ? item.ts : item.tp}
+                      {item.sl === 1 ? item.tp : item.ts}
                     </Text>
                   </View>
                 </View>

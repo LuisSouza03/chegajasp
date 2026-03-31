@@ -48,12 +48,57 @@ export interface GtfsRoute {
 
 export async function buscarRotasPorTermo(termo: string): Promise<GtfsRoute[]> {
     const database = await getDb();
+
+    const exatas = await database.getAllAsync<GtfsRoute>(
+        `SELECT * FROM routes
+     WHERE route_short_name = ?
+     LIMIT 10`,
+        [termo]
+    );
+
+    if (exatas.length > 0) return exatas;
+
     return await database.getAllAsync<GtfsRoute>(
         `SELECT * FROM routes 
      WHERE route_short_name LIKE ? OR route_long_name LIKE ?
      LIMIT 30`,
         [`%${termo}%`, `%${termo}%`]
     );
+}
+
+export async function buscarShapePorLetreiroESentido(
+    letreiro: string,
+    directionId: number
+): Promise<LatLng[]> {
+    const database = await getDb();
+
+    const trip = await database.getFirstAsync<{ shape_id: string }>(
+        `SELECT t.shape_id
+     FROM trips t
+     JOIN routes r ON r.route_id = t.route_id
+     WHERE r.route_short_name = ?
+       AND t.direction_id = ?
+     LIMIT 1`,
+        [letreiro, directionId]
+    );
+
+    if (!trip) return [];
+
+    const points = await database.getAllAsync<{
+        shape_pt_lat: number;
+        shape_pt_lon: number;
+    }>(
+        `SELECT shape_pt_lat, shape_pt_lon
+     FROM shapes
+     WHERE shape_id = ?
+     ORDER BY shape_pt_sequence`,
+        [trip.shape_id]
+    );
+
+    return points.map((p) => ({
+        latitude: p.shape_pt_lat,
+        longitude: p.shape_pt_lon,
+    }));
 }
 
 // ─── Shapes ───────────────────────────────────────────────────────────────────

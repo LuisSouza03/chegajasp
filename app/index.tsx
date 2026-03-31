@@ -104,11 +104,10 @@ export default function HomeScreen() {
         />
       </MapView>
       <BuscaLinhaSheet
-        onLinhaSelecionada={async (codigo, letreiro) => {
+        onLinhaSelecionada={async (codigo, letreiro, sentido) => {
           try {
             setLinhaSelecionada(codigo);
             debugger;
-
             // 1. Busca posição dos ônibus na API SPTrans
             const response = await buscarPosicaoLinha(codigo);
             setOnibus(response.vs ?? []);
@@ -121,12 +120,14 @@ export default function HomeScreen() {
               return;
             }
 
+            const directionId = mapearSentidoSptransParaGtfs(sentido);
+
             // Pega a primeira rota encontrada (ida)
             const rota = rotas[0];
             setCorLinha(`#${rota.route_color}`);
 
             // 3. Busca o shape e desenha a polyline
-            const shape = await buscarShapePorRota(rota.route_id, 0);
+            const shape = await buscarShapePorRota(rota.route_id, directionId);
             setPolyline(shape);
 
             // 4. Centraliza o mapa no primeiro ponto do shape
@@ -148,6 +149,10 @@ export default function HomeScreen() {
       />
     </GestureHandlerRootView>
   );
+}
+
+function mapearSentidoSptransParaGtfs(sentido: number): 0 | 1 {
+  return sentido === 1 ? 0 : 1;
 }
 
 const styles = StyleSheet.create({
