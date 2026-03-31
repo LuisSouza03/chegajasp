@@ -1,14 +1,14 @@
 // Retorno de /Linha/Buscar
 export interface Linha {
-    CodigoLinha: number;
-    Circular: boolean;
-    Letreiro: string;          // ex: "8000"
-    Sentido: number;           // 1 = terminal principal, 2 = secundário
-    Tipo: number;
-    DenominacaoTPTS: string;   // ex: "Term. Lapa"
-    DenominacaoTSTP: string;   // ex: "Term. Santana"
-    Informacoes: string | null;
+    cl: number;                // código da linha
+    lc: boolean;               // Circular
+    lt: string;          // ex: "8000"
+    sl: number;           // 1 = terminal principal, 2 = secundário
+    tl: number;
+    tp: string;   // ex: "Term. Lapa"
+    ts: string;   // ex: "Term. Santana"
 }
+
 
 // Retorno de /Posicao/Linha
 export interface PosicaoLinha {

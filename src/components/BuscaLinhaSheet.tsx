@@ -1,0 +1,228 @@
+// src/components/BuscaLinhaSheet.tsx
+import BottomSheet, { BottomSheetView } from "@gorhom/bottom-sheet";
+import { useMemo, useRef, useState } from "react";
+import {
+    ActivityIndicator,
+    FlatList,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
+} from "react-native";
+import { Linha } from "../models/sptrans.type";
+import { buscarLinhas } from "../services/sptrans.service";
+
+interface Props {
+  onLinhaSelecionada: (codigoLinha: number, letreiro: string) => void;
+}
+
+export function BuscaLinhaSheet({ onLinhaSelecionada }: Props) {
+  debugger;
+  const bottomSheetRef = useRef<BottomSheet>(null);
+  const snapPoints = useMemo(() => ["18%", "55%", "90%"], []);
+
+  const [termo, setTermo] = useState("");
+  const [buscando, setBuscando] = useState(false);
+  const [resultados, setResultados] = useState<Linha[]>([]);
+
+  async function buscar(text: string) {
+    debugger;
+    setTermo(text);
+    if (text.length < 2) {
+      setResultados([]);
+      return;
+    }
+    try {
+      setBuscando(true);
+
+      const response = await buscarLinhas(text);
+
+      setResultados(response);
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setBuscando(false);
+    }
+  }
+
+  return (
+    <BottomSheet
+      ref={bottomSheetRef}
+      index={0}
+      snapPoints={snapPoints}
+      backgroundStyle={styles.sheet}
+      handleIndicatorStyle={styles.indicator}
+    >
+      <BottomSheetView style={styles.container}>
+        {/* Header */}
+        <Text style={styles.titulo}>Buscar Linha</Text>
+
+        {/* Input */}
+        <View style={styles.inputWrapper}>
+          <Text style={styles.inputIcon}>🔍</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Ex: 8000 ou Term. Lapa"
+            placeholderTextColor="#666"
+            value={termo}
+            onChangeText={setTermo}
+            onFocus={() => bottomSheetRef.current?.snapToIndex(1)}
+            keyboardType="default"
+            returnKeyType="search"
+            onSubmitEditing={() => buscar(termo)}
+          />
+        </View>
+
+        {/* Resultados */}
+        {buscando ? (
+          <ActivityIndicator color="#009B3A" style={{ marginTop: 20 }} />
+        ) : (
+          <FlatList
+            data={resultados}
+            keyExtractor={(item) => item.cl.toString()}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 40 }}
+            ListEmptyComponent={
+              <Text style={styles.vazio}>Nenhuma linha encontrada</Text>
+            }
+            renderItem={({ item }) => (
+              <TouchableOpacity
+                style={styles.card}
+                onPress={() => {
+                  onLinhaSelecionada(item.cl, item.lt);
+                  bottomSheetRef.current?.snapToIndex(0);
+                }}
+                activeOpacity={0.7}
+              >
+                <View style={styles.cardBadge}>
+                  <Text style={styles.cardBadgeText}>
+                    {item.lt}-{item.tl}
+                  </Text>
+                </View>
+                <View style={styles.cardInfo}>
+                  <Text style={styles.cardRota} numberOfLines={1}>
+                    {item.sl === 1 ? item.tp : item.ts}
+                  </Text>
+
+                  <View style={styles.cardSetaRow}>
+                    <Text style={styles.cardSeta}>→</Text>
+
+                    <Text style={styles.cardRota} numberOfLines={1}>
+                      {item.sl === 1 ? item.ts : item.tp}
+                    </Text>
+                  </View>
+                </View>
+                <Text style={styles.cardChevron}>›</Text>
+              </TouchableOpacity>
+            )}
+          />
+        )}
+      </BottomSheetView>
+    </BottomSheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  sheet: {
+    backgroundColor: "#111",
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+  },
+  indicator: {
+    backgroundColor: "#444",
+    width: 40,
+  },
+  container: {
+    flex: 1,
+    paddingHorizontal: 20,
+    paddingTop: 8,
+  },
+  titulo: {
+    color: "#fff",
+    fontSize: 18,
+    fontWeight: "700",
+    marginBottom: 16,
+    letterSpacing: 0.3,
+  },
+  inputWrapper: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#1E1E1E",
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderWidth: 1,
+    borderColor: "#2A2A2A",
+    marginBottom: 20,
+  },
+  inputIcon: {
+    fontSize: 16,
+    marginRight: 10,
+  },
+  input: {
+    flex: 1,
+    color: "#fff",
+    fontSize: 16,
+  },
+  limpar: {
+    color: "#666",
+    fontSize: 16,
+    paddingLeft: 10,
+  },
+  card: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#1A1A1A",
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: "#2A2A2A",
+  },
+  cardBadge: {
+    backgroundColor: "#009B3A",
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    marginRight: 12,
+    minWidth: 72,
+    alignItems: "center",
+  },
+  cardBadgeText: {
+    color: "#fff",
+    fontWeight: "800",
+    fontSize: 13,
+    letterSpacing: 0.5,
+  },
+  cardInfo: {
+    flex: 1,
+  },
+  cardRota: {
+    color: "#ccc",
+    fontSize: 13,
+    fontWeight: "500",
+  },
+  cardSetaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginTop: 2,
+  },
+  cardSeta: {
+    color: "#009B3A",
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  cardChevron: {
+    color: "#444",
+    fontSize: 24,
+    fontWeight: "300",
+  },
+  vazio: {
+    color: "#555",
+    textAlign: "center",
+    marginTop: 40,
+    fontSize: 15,
+  },
+});
