@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "chegaja-sp",
+    "name": " ChegaJá SP",
     "slug": "chegaja-sp",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -23,9 +23,7 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.anonymous.chegajasp"
     },
-    "assets": [
-      "./assets/gtfs-final.db"
-    ],
+    "assets": ["./assets/gtfs-final.db"],
     "web": {
       "output": "static",
       "favicon": "./assets/images/favicon.png"

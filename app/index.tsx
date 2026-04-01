@@ -8,7 +8,12 @@ import {
 import { buscarPosicaoLinha } from "@/src/services/sptrans.service";
 import * as Location from "expo-location";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import {
+  ActivityIndicator,
+  StyleSheet,
+  View,
+  useColorScheme,
+} from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import MapView, { Marker, Polyline } from "react-native-maps";
 import { autenticar } from "../src/services/api";
@@ -21,7 +26,13 @@ const SE_SP = {
   longitudeDelta: 0.05,
 };
 
+type CoordenadaMapa = {
+  latitude: number;
+  longitude: number;
+};
+
 export default function HomeScreen() {
+  const colorScheme = useColorScheme();
   const [regiao, setRegiao] = useState(SE_SP);
   const [carregando, setCarregando] = useState(true);
   const [onibus, setOnibus] = useState<PosicaoLinha["vs"]>([]);
@@ -85,6 +96,7 @@ export default function HomeScreen() {
         initialRegion={regiao}
         showsUserLocation={true}
         showsMyLocationButton={true}
+        customMapStyle={colorScheme === "dark" ? MAPA_DARK_STYLE : []}
       >
         {onibus.map((bus) => (
           <Marker
@@ -94,6 +106,12 @@ export default function HomeScreen() {
               longitude: bus.px,
             }}
             image={require("../assets/bus.png")}
+            flat
+            anchor={{ x: 0.5, y: 0.5 }}
+            rotation={calcularRotacaoOnibus(
+              { latitude: bus.py, longitude: bus.px },
+              polyline,
+            )}
           />
         ))}
 
@@ -155,6 +173,69 @@ function mapearSentidoSptransParaGtfs(sentido: number): 0 | 1 {
   return sentido === 1 ? 0 : 1;
 }
 
+function calcularRotacaoOnibus(
+  onibus: CoordenadaMapa,
+  rota: CoordenadaMapa[],
+): number {
+  if (rota.length < 2) {
+    // Mantem o icone "deitado" mesmo sem shape carregado.
+    return 90;
+  }
+
+  let menorDistancia = Number.POSITIVE_INFINITY;
+  let melhorSegmento: [CoordenadaMapa, CoordenadaMapa] | null = null;
+
+  for (let i = 0; i < rota.length - 1; i++) {
+    const inicio = rota[i];
+    const fim = rota[i + 1];
+    const distancia = distanciaAteSegmento(onibus, inicio, fim);
+
+    if (distancia < menorDistancia) {
+      menorDistancia = distancia;
+      melhorSegmento = [inicio, fim];
+    }
+  }
+
+  if (!melhorSegmento) {
+    return 90;
+  }
+
+  return calcularAnguloSegmento(melhorSegmento[0], melhorSegmento[1]);
+}
+
+function distanciaAteSegmento(
+  ponto: CoordenadaMapa,
+  inicio: CoordenadaMapa,
+  fim: CoordenadaMapa,
+): number {
+  const abx = fim.longitude - inicio.longitude;
+  const aby = fim.latitude - inicio.latitude;
+  const apx = ponto.longitude - inicio.longitude;
+  const apy = ponto.latitude - inicio.latitude;
+  const ab2 = abx * abx + aby * aby;
+
+  if (ab2 === 0) {
+    return Math.hypot(apx, apy);
+  }
+
+  const t = Math.max(0, Math.min(1, (apx * abx + apy * aby) / ab2));
+  const projX = inicio.longitude + abx * t;
+  const projY = inicio.latitude + aby * t;
+
+  return Math.hypot(ponto.longitude - projX, ponto.latitude - projY);
+}
+
+function calcularAnguloSegmento(
+  inicio: CoordenadaMapa,
+  fim: CoordenadaMapa,
+): number {
+  const deltaX = fim.longitude - inicio.longitude;
+  const deltaY = fim.latitude - inicio.latitude;
+  const anguloRad = Math.atan2(deltaY, deltaX);
+
+  return (anguloRad * 180) / Math.PI;
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -168,3 +249,133 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
 });
+
+const MAPA_DARK_STYLE = [
+  {
+    elementType: "geometry",
+    stylers: [{ color: "#1d2c4d" }],
+  },
+  {
+    elementType: "labels.text.fill",
+    stylers: [{ color: "#8ec3b9" }],
+  },
+  {
+    elementType: "labels.text.stroke",
+    stylers: [{ color: "#1a3646" }],
+  },
+  {
+    featureType: "administrative.country",
+    elementType: "geometry.stroke",
+    stylers: [{ color: "#4b6878" }],
+  },
+  {
+    featureType: "administrative.land_parcel",
+    elementType: "labels.text.fill",
+    stylers: [{ color: "#64779e" }],
+  },
+  {
+    featureType: "administrative.province",
+    elementType: "geometry.stroke",
+    stylers: [{ color: "#4b6878" }],
+  },
+  {
+    featureType: "landscape.man_made",
+    elementType: "geometry.stroke",
+    stylers: [{ color: "#334e87" }],
+  },
+  {
+    featureType: "landscape.natural",
+    elementType: "geometry",
+    stylers: [{ color: "#023e58" }],
+  },
+  {
+    featureType: "poi",
+    elementType: "geometry",
+    stylers: [{ color: "#283d6a" }],
+  },
+  {
+    featureType: "poi",
+    elementType: "labels.text.fill",
+    stylers: [{ color: "#6f9ba5" }],
+  },
+  {
+    featureType: "poi",
+    elementType: "labels.text.stroke",
+    stylers: [{ color: "#1d2c4d" }],
+  },
+  {
+    featureType: "poi.park",
+    elementType: "geometry.fill",
+    stylers: [{ color: "#023e58" }],
+  },
+  {
+    featureType: "poi.park",
+    elementType: "labels.text.fill",
+    stylers: [{ color: "#3C7680" }],
+  },
+  {
+    featureType: "road",
+    elementType: "geometry",
+    stylers: [{ color: "#304a7d" }],
+  },
+  {
+    featureType: "road",
+    elementType: "labels.text.fill",
+    stylers: [{ color: "#98a5be" }],
+  },
+  {
+    featureType: "road",
+    elementType: "labels.text.stroke",
+    stylers: [{ color: "#1d2c4d" }],
+  },
+  {
+    featureType: "road.highway",
+    elementType: "geometry",
+    stylers: [{ color: "#2c6675" }],
+  },
+  {
+    featureType: "road.highway",
+    elementType: "geometry.stroke",
+    stylers: [{ color: "#255763" }],
+  },
+  {
+    featureType: "road.highway",
+    elementType: "labels.text.fill",
+    stylers: [{ color: "#b0d5ce" }],
+  },
+  {
+    featureType: "road.highway",
+    elementType: "labels.text.stroke",
+    stylers: [{ color: "#023e58" }],
+  },
+  {
+    featureType: "transit",
+    elementType: "labels.text.fill",
+    stylers: [{ color: "#98a5be" }],
+  },
+  {
+    featureType: "transit",
+    elementType: "labels.text.stroke",
+    stylers: [{ color: "#1d2c4d" }],
+  },
+  {
+    featureType: "transit.line",
+    elementType: "geometry.fill",
+    stylers: [{ color: "#283d6a" }],
+  },
+  {
+    featureType: "transit.station",
+    elementType: "geometry",
+    stylers: [{ color: "#3a4762" }],
+  },
+  {
+    featureType: "water",
+    elementType: "geometry",
+    stylers: [{ color: "#0e1626" }],
+  },
+  {
+    featureType: "water",
+    elementType: "labels.text.fill",
+    stylers: [{ color: "#4e6d70" }],
+  },
+];
