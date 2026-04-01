@@ -1,12 +1,14 @@
 // src/components/BuscaLinhaSheet.tsx
-import BottomSheet, { BottomSheetView } from "@gorhom/bottom-sheet";
+import BottomSheet, {
+  BottomSheetTextInput,
+  BottomSheetView,
+} from "@gorhom/bottom-sheet";
 import { useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -22,7 +24,6 @@ interface Props {
 }
 
 export function BuscaLinhaSheet({ onLinhaSelecionada }: Props) {
-  debugger;
   const bottomSheetRef = useRef<BottomSheet>(null);
   const snapPoints = useMemo(() => ["18%", "55%", "90%"], []);
 
@@ -31,7 +32,6 @@ export function BuscaLinhaSheet({ onLinhaSelecionada }: Props) {
   const [resultados, setResultados] = useState<Linha[]>([]);
 
   async function buscar(text: string) {
-    debugger;
     setTermo(text);
     if (text.length < 2) {
       setResultados([]);
@@ -57,6 +57,9 @@ export function BuscaLinhaSheet({ onLinhaSelecionada }: Props) {
       snapPoints={snapPoints}
       backgroundStyle={styles.sheet}
       handleIndicatorStyle={styles.indicator}
+      keyboardBehavior="interactive"
+      keyboardBlurBehavior="restore"
+      android_keyboardInputMode="adjustResize"
     >
       <BottomSheetView style={styles.container}>
         {/* Header */}
@@ -65,13 +68,13 @@ export function BuscaLinhaSheet({ onLinhaSelecionada }: Props) {
         {/* Input */}
         <View style={styles.inputWrapper}>
           <Text style={styles.inputIcon}>🔍</Text>
-          <TextInput
+          <BottomSheetTextInput
             style={styles.input}
             placeholder="Ex: 8000 ou Term. Lapa"
             placeholderTextColor="#666"
             value={termo}
             onChangeText={setTermo}
-            onFocus={() => bottomSheetRef.current?.snapToIndex(1)}
+            onFocus={() => bottomSheetRef.current?.snapToIndex(2)}
             keyboardType="default"
             returnKeyType="search"
             onSubmitEditing={() => buscar(termo)}
