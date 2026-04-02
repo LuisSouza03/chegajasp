@@ -31,6 +31,10 @@ type CoordenadaMapa = {
   longitude: number;
 };
 
+type LocalizacaoAtual = Awaited<
+  ReturnType<typeof Location.getCurrentPositionAsync>
+>;
+
 export default function HomeScreen() {
   const colorScheme = useColorScheme();
   const [regiao, setRegiao] = useState(SE_SP);
@@ -61,24 +65,34 @@ export default function HomeScreen() {
   }, [linhaSelecionada]);
 
   async function inicializar() {
-    // Autentica na SPTrans
-    await autenticar();
-
-    // Pede permissão de GPS
-    const { status } = await Location.requestForegroundPermissionsAsync();
-
-    if (status === "granted") {
-      const location = await Location.getCurrentPositionAsync({});
-      setRegiao({
-        latitude: location.coords.latitude,
-        longitude: location.coords.longitude,
-        latitudeDelta: 0.05,
-        longitudeDelta: 0.05,
+    try {
+      // Tenta aquecer a sessao da SPTrans sem travar a abertura do app.
+      void autenticar().catch((error) => {
+        console.error("Erro ao autenticar na SPTrans:", error);
       });
-    }
-    // Se negado, fica no centro de SP mesmo
 
-    setCarregando(false);
+      const { status } = await Location.requestForegroundPermissionsAsync();
+
+      if (status === "granted") {
+        const location = (await Promise.race([
+          Location.getCurrentPositionAsync({}),
+          aguardar(10000),
+        ])) as LocalizacaoAtual | null;
+
+        if (location) {
+          setRegiao({
+            latitude: location.coords.latitude,
+            longitude: location.coords.longitude,
+            latitudeDelta: 0.05,
+            longitudeDelta: 0.05,
+          });
+        }
+      }
+    } catch (error) {
+      console.error("Erro ao inicializar app:", error);
+    } finally {
+      setCarregando(false);
+    }
   }
 
   if (carregando) {
@@ -125,7 +139,6 @@ export default function HomeScreen() {
         onLinhaSelecionada={async (codigo, letreiro, sentido) => {
           try {
             setLinhaSelecionada(codigo);
-            debugger;
             // 1. Busca posição dos ônibus na API SPTrans
             const response = await buscarPosicaoLinha(codigo);
             setOnibus(response.vs ?? []);
@@ -234,6 +247,10 @@ function calcularAnguloSegmento(
   const anguloRad = Math.atan2(deltaY, deltaX);
 
   return (anguloRad * 180) / Math.PI;
+}
+
+function aguardar(ms: number): Promise<null> {
+  return new Promise((resolve) => setTimeout(() => resolve(null), ms));
 }
 
 const styles = StyleSheet.create({
