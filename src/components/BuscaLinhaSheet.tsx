@@ -1,9 +1,9 @@
-// src/components/BuscaLinhaSheet.tsx
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import BottomSheet, {
   BottomSheetTextInput,
   BottomSheetView,
 } from "@gorhom/bottom-sheet";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -16,11 +16,7 @@ import { Linha } from "../models/sptrans.type";
 import { buscarLinhas } from "../services/sptrans.service";
 
 interface Props {
-  onLinhaSelecionada: (
-    codigoLinha: number,
-    letreiro: string,
-    sentido: number,
-  ) => void;
+  onLinhaSelecionada: (linha: Linha) => void;
 }
 
 export function BuscaLinhaSheet({ onLinhaSelecionada }: Props) {
@@ -30,6 +26,17 @@ export function BuscaLinhaSheet({ onLinhaSelecionada }: Props) {
   const [termo, setTermo] = useState("");
   const [buscando, setBuscando] = useState(false);
   const [resultados, setResultados] = useState<Linha[]>([]);
+  const [historico, setHistorico] = useState<Linha[]>([]);
+  const [erro, setErro] = useState<string | null>(null);
+
+  useEffect(() => {
+    AsyncStorage.getItem("@historico_linhas").then((data) => {
+      if (data) {
+        setHistorico(JSON.parse(data));
+      }
+    });
+  }, []);
+
 
   async function buscar(text: string) {
     setTermo(text);
@@ -39,12 +46,16 @@ export function BuscaLinhaSheet({ onLinhaSelecionada }: Props) {
     }
     try {
       setBuscando(true);
+      setErro(null);
 
       const response = await buscarLinhas(text);
-
       setResultados(response);
-    } catch (error) {
+    } catch (error: any) {
       console.error(error);
+      setErro(
+        error?.message ||
+        "Erro ao buscar linhas. Verifique sua conexão e tente novamente."
+      );
     } finally {
       setBuscando(false);
     }
@@ -82,23 +93,36 @@ export function BuscaLinhaSheet({ onLinhaSelecionada }: Props) {
         </View>
 
         {/* Resultados */}
-        {buscando ? (
+        {erro ? (
+          <Text style={styles.errorText}>{erro}</Text>
+        ) : buscando ? (
           <ActivityIndicator color="#009B3A" style={{ marginTop: 20 }} />
         ) : (
           <FlatList
-            data={resultados}
+            data={termo.length >= 2 ? resultados : historico}
             keyExtractor={(item) => item.cl.toString()}
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ paddingBottom: 40 }}
+            ListHeaderComponent={
+              termo.length < 2 && historico.length > 0 ? (
+                <Text style={styles.sectionTitle}>Buscados Recentemente</Text>
+              ) : null
+            }
             ListEmptyComponent={
-              <Text style={styles.vazio}>Nenhuma linha encontrada</Text>
+              <Text style={styles.vazio}>
+                {termo.length < 2 ? "Nenhum histórico de busca" : "Nenhuma linha encontrada"}
+              </Text>
             }
             renderItem={({ item }) => (
               <TouchableOpacity
                 style={styles.card}
                 onPress={() => {
-                  onLinhaSelecionada(item.cl, item.lt, item.sl);
+                  onLinhaSelecionada(item);
                   bottomSheetRef.current?.snapToIndex(0);
+                  
+                  const novoHistorico = [item, ...historico.filter(h => h.cl !== item.cl)].slice(0, 10);
+                  setHistorico(novoHistorico);
+                  AsyncStorage.setItem("@historico_linhas", JSON.stringify(novoHistorico));
                 }}
                 activeOpacity={0.7}
               >
@@ -152,6 +176,14 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     marginBottom: 16,
     letterSpacing: 0.3,
+  },
+  sectionTitle: {
+    color: "#888",
+    fontSize: 13,
+    fontWeight: "600",
+    textTransform: "uppercase",
+    marginBottom: 10,
+    letterSpacing: 1,
   },
   inputWrapper: {
     flexDirection: "row",
@@ -216,6 +248,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 4,
     marginTop: 2,
+  },
+  errorText: {
+    color: "#FF6B6B",
+    marginTop: 20,
+    textAlign: "center",
   },
   cardSeta: {
     color: "#009B3A",

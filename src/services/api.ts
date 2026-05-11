@@ -1,6 +1,7 @@
 import axios from 'axios';
 
-const SPTRANS_BASE_URL = "http://api.olhovivo.sptrans.com.br/v2.1";
+// Use HTTPS to evitar problemas de rede em builds modernos (Android 9+ pode bloquear HTTP não-criptografado).
+const SPTRANS_BASE_URL = "https://api.olhovivo.sptrans.com.br/v2.1";
 const LOGIN_PATH = "/Login/Autenticar";
 const spTransToken = process.env.EXPO_PUBLIC_SPTRANS_TOKEN;
 let autenticado = false;
@@ -65,21 +66,26 @@ export async function autenticar(forcar = false): Promise<void> {
 
     if (!autenticacaoEmAndamento || forcar) {
         autenticacaoEmAndamento = (async () => {
-            const response = await authApi.post<boolean>(`${LOGIN_PATH}?token=${spTransToken}`,
-                {},
-                { withCredentials: true }
-            );
+            try {
+                const response = await authApi.post<boolean>(`${LOGIN_PATH}?token=${spTransToken}`,
+                    {},
+                    { withCredentials: true }
+                );
 
-            if (response.data !== true) {
-                throw new Error('A autenticacao na SPTrans retornou false.');
-            }
+                if (response.data !== true) {
+                    throw new Error('A autenticacao na SPTrans retornou false. Verifique o token.');
+                }
 
-            autenticado = true;
-        })()
-            .catch(error => {
+                autenticado = true;
+            } catch (error: any) {
                 autenticado = false;
-                throw error;
-            })
+                const status = error?.response?.status;
+                const data = error?.response?.data;
+                const message = `Falha de autenticação SPTrans (status=${status}) ${data ?? error.message}`;
+                console.error(message, error);
+                throw new Error(message);
+            }
+        })()
             .finally(() => {
                 autenticacaoEmAndamento = null;
             });

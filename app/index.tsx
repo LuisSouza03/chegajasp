@@ -1,6 +1,6 @@
 // app/index.tsx
 import { BuscaLinhaSheet } from "@/src/components/BuscaLinhaSheet";
-import { PosicaoLinha } from "@/src/models/sptrans.type";
+import { Linha, PosicaoLinha } from "@/src/models/sptrans.type";
 import {
   buscarRotasPorTermo,
   buscarShapePorRota,
@@ -11,6 +11,8 @@ import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   StyleSheet,
+  Text,
+  TouchableOpacity,
   View,
   useColorScheme,
 } from "react-native";
@@ -41,8 +43,9 @@ export default function HomeScreen() {
   const [carregando, setCarregando] = useState(true);
   const [onibus, setOnibus] = useState<PosicaoLinha["vs"]>([]);
   const [linhaSelecionada, setLinhaSelecionada] = useState<number | null>(null);
+  const [detalhesLinha, setDetalhesLinha] = useState<Linha | null>(null);
+  const [buscandoPosicao, setBuscandoPosicao] = useState(false);
   const [corLinha, setCorLinha] = useState("#009B3A");
-
   const [polyline, setPolyline] = useState<any[]>([]);
 
   useEffect(() => {
@@ -135,25 +138,68 @@ export default function HomeScreen() {
           strokeWidth={4}
         />
       </MapView>
+
+      {detalhesLinha && (
+        <View style={styles.headerFloating}>
+          <View style={styles.headerBadge}>
+            <Text style={styles.headerBadgeText}>
+              {detalhesLinha.lt}-{detalhesLinha.tl}
+            </Text>
+          </View>
+          <View style={styles.headerInfo}>
+            <Text style={styles.headerDestino} numberOfLines={1}>
+              {detalhesLinha.sl === 1 ? detalhesLinha.tp : detalhesLinha.ts}
+            </Text>
+            <Text style={styles.headerOrigem} numberOfLines={1}>
+              De: {detalhesLinha.sl === 1 ? detalhesLinha.ts : detalhesLinha.tp}
+            </Text>
+          </View>
+        </View>
+      )}
+
+      {linhaSelecionada && (
+        <TouchableOpacity
+          style={styles.reloadButton}
+          onPress={async () => {
+            try {
+              setBuscandoPosicao(true);
+              const response = await buscarPosicaoLinha(linhaSelecionada);
+              setOnibus(response.vs ?? []);
+            } catch (e) {
+              console.error(e);
+            } finally {
+              setBuscandoPosicao(false);
+            }
+          }}
+          activeOpacity={0.8}
+        >
+          {buscandoPosicao ? (
+            <ActivityIndicator color="#fff" size="small" />
+          ) : (
+            <Text style={styles.reloadIcon}>↻</Text>
+          )}
+        </TouchableOpacity>
+      )}
+
       <BuscaLinhaSheet
-        onLinhaSelecionada={async (codigo, letreiro, sentido) => {
+        onLinhaSelecionada={async (linha) => {
           try {
-            setLinhaSelecionada(codigo);
+            setLinhaSelecionada(linha.cl);
+            setDetalhesLinha(linha);
             // 1. Busca posição dos ônibus na API SPTrans
-            const response = await buscarPosicaoLinha(codigo);
+            const response = await buscarPosicaoLinha(linha.cl);
             setOnibus(response.vs ?? []);
 
             // 2. Busca o route_id no GTFS pelo letreiro
-            // O letreiro vem como "8000-10", buscamos no GTFS
-            const rotas = await buscarRotasPorTermo(letreiro);
+            const rotas = await buscarRotasPorTermo(linha.lt);
             if (rotas.length === 0) {
-              console.warn("Rota não encontrada no GTFS:", letreiro);
+              console.warn("Rota não encontrada no GTFS:", linha.lt);
               return;
             }
 
-            const directionId = mapearSentidoSptransParaGtfs(sentido);
+            const directionId = mapearSentidoSptransParaGtfs(linha.sl);
 
-            // Pega a primeira rota encontrada (ida)
+            // Pega a primeira rota encontrada
             const rota = rotas[0];
             setCorLinha(`#${rota.route_color}`);
 
@@ -170,9 +216,6 @@ export default function HomeScreen() {
                 longitudeDelta: 0.05,
               });
             }
-
-            // 5. Usa a cor da linha do GTFS na polyline
-            // (vamos precisar de um estado pra cor)
           } catch (error) {
             console.error("Erro ao selecionar linha:", error);
           }
@@ -264,6 +307,73 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
+  },
+  headerFloating: {
+    position: "absolute",
+    top: 50,
+    left: 20,
+    right: 20,
+    backgroundColor: "#1A1A1A",
+    borderRadius: 16,
+    padding: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 5,
+    borderWidth: 1,
+    borderColor: "#2A2A2A",
+  },
+  headerBadge: {
+    backgroundColor: "#009B3A",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginRight: 12,
+  },
+  headerBadgeText: {
+    color: "#fff",
+    fontWeight: "800",
+    fontSize: 16,
+    letterSpacing: 0.5,
+  },
+  headerInfo: {
+    flex: 1,
+  },
+  headerDestino: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "700",
+    marginBottom: 2,
+  },
+  headerOrigem: {
+    color: "#888",
+    fontSize: 12,
+    fontWeight: "500",
+  },
+  reloadButton: {
+    position: "absolute",
+    right: 20,
+    bottom: 180,
+    backgroundColor: "#009B3A",
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    justifyContent: "center",
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 5,
+  },
+  reloadIcon: {
+    color: "#fff",
+    fontSize: 24,
+    fontWeight: "bold",
+    marginTop: -2,
   },
 });
 

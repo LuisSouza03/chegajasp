@@ -1,29 +1,88 @@
-# Welcome to your Expo app 👋
+# 🚌 ChegaJá SP
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+**ChegaJá SP** é um aplicativo mobile de transporte público que oferece informações em tempo real sobre linhas de ônibus, paradas e previsões de chegada em São Paulo.
 
-## Get started
+## 📱 Características
 
-1. Install dependencies
+- ✅ **Busca de Linhas**: Procure linhas de ônibus pelo número ou letreiro
+- 🗺️ **Localização em Tempo Real**: Veja onde estão os ônibus de cada linha no mapa
+- 🛑 **Paradas**: Consulte todas as paradas de uma linha específica
+- ⏱️ **Previsão de Chegada**: Saiba quando o próximo ônibus chega em cada parada
+- 📱 **Multiplataforma**: Funciona em Android, iOS e Web
+- 💾 **Banco de Dados Local**: Utiliza GTFS local para melhor desempenho
+- 🔄 **Histórico**: Mantém histórico de linhas pesquisadas
 
+## � Screenshots
+
+| Tela Inicial | Busca de Linhas | Mapa em Tempo Real | Previsões |
+|---|---|---|---|
+| ![Home](assets/screenshots/home.png) | ![Busca](assets/screenshots/busca-linhas.png) | ![Mapa](assets/screenshots/mapa.png) |
+
+## �🛠️ Tecnologias
+
+- **Framework**: [Expo](https://expo.dev) + [React Native](https://reactnative.dev)
+- **Linguagem**: TypeScript
+- **Roteamento**: [Expo Router](https://docs.expo.dev/router/introduction)
+- **API**: Integração com SPTrans (dados de transporte público de SP)
+- **Banco de Dados**: SQLite local (GTFS)
+- **Mapa**: React Native Maps
+- **Armazenamento**: AsyncStorage
+- **UI Components**: Expo Vector Icons, Bottom Sheet
+
+### 🛠️ Ferramentas de Desenvolvimento
+
+- **TypeScript** - Tipagem estática
+- **ESLint** - Análise e qualidade de código
+- **Expo CLI** - Ferramentas de desenvolvimento
+- **React Native Debugger** - Debugging da aplicação
+
+## 🚀 Como Começar
+
+### Pré-requisitos
+- Node.js 16+
+- npm ou yarn
+- [Expo CLI](https://docs.expo.dev/get-started/installation/)
+
+### Instalação
+
+1. Clone o repositório
+   ```bash
+   git clone <repository-url>
+   cd chegaja-sp
+   ```
+
+2. Instale as dependências
    ```bash
    npm install
    ```
 
-2. Start the app
-
+3. Inicie o aplicativo
    ```bash
-   npx expo start
+   npm start
    ```
 
-In the output, you'll find options to open the app in a
+### Executar em Diferentes Plataformas
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+- **Android**:
+  ```bash
+  npm run android
+  ```
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+- **iOS**:
+  ```bash
+  npm run ios
+  ```
+
+- **Web**:
+  ```bash
+  npm run web
+  ```
+
+- **Expo Go** (desenvolvimento rápido):
+  ```bash
+  npm start
+  ```
+  Escaneie o código QR com o app Expo Go no seu celular.
 
 ## Get a fresh project
 
