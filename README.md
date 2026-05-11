@@ -16,7 +16,7 @@
 
 | Tela Inicial | Busca de Linhas | Mapa em Tempo Real | Previsões |
 |---|---|---|---|
-| ![Home](assets/screenshots/home.png) | ![Busca](assets/screenshots/busca-linhas.png) | ![Mapa](assets/screenshots/mapa.png) |
+| ![Home](assets/screenshots/home.jpeg) | ![Busca](assets/screenshots/busca-linhas.jpeg) | ![Mapa](assets/screenshots/mapa.jpeg) |
 
 ## �🛠️ Tecnologias
 
