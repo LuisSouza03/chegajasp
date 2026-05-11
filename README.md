@@ -14,8 +14,8 @@
 
 ## � Screenshots
 
-| Tela Inicial | Busca de Linhas | Mapa em Tempo Real | Previsões |
-|---|---|---|---|
+| Tela Inicial | Busca de Linhas | Mapa em Tempo Real
+|---|---|---|
 | ![Home](assets/screenshots/home.jpeg) | ![Busca](assets/screenshots/busca-linhas.jpeg) | ![Mapa](assets/screenshots/mapa.jpeg) |
 
 ## �🛠️ Tecnologias
